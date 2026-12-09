@@ -50,6 +50,7 @@ Networking: http package (JSONPlaceholder REST API)
 
 Project Structure
 
+```
 lib/
 ├── models/
 │   ├── announcement.dart
@@ -71,6 +72,7 @@ lib/
 │   └── user_avatar.dart
 ├── firebase_options.dart
 └── main.dart
+```
 
 Offline & Real-Time Behavior
 
