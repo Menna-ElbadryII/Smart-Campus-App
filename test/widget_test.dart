@@ -1,0 +1,12 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:smartcampusapp/main.dart';
+
+void main() {
+  testWidgets('SmartCampusApp builds without crashing',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const SmartCampusApp(initialDarkMode: false));
+    await tester.pump();
+    expect(find.byType(MaterialApp), findsOneWidget);
+  });
+}
