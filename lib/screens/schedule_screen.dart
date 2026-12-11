@@ -75,7 +75,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Offline Class Schedule')),
+      appBar: AppBar(title: const Text('Class Schedule')),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openCourseForm(),
         child: const Icon(Icons.add),
