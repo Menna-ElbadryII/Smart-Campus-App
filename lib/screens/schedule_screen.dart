@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../models/course_item.dart';
@@ -10,9 +11,49 @@ class ScheduleScreen extends StatefulWidget {
 }
 
 class _ScheduleScreenState extends State<ScheduleScreen> {
-  final Box<CourseItem> _box = Hive.box<CourseItem>('schedule_box');
+  Box<CourseItem>? _box;
+  bool _isLoadingBox = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _initUserBox();
+  }
+
+  String _resolveBoxName() {
+    final user = FirebaseAuth.instance.currentUser;
+    final uid = user?.uid.trim();
+    if (uid != null && uid.isNotEmpty) {
+      final safeUid = uid.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_');
+      return 'schedule_$safeUid';
+    }
+
+    final email = user?.email?.trim().toLowerCase();
+    if (email != null && email.isNotEmpty) {
+      final safeEmail = email.replaceAll(RegExp(r'[^a-z0-9_]'), '_');
+      return 'schedule_$safeEmail';
+    }
+
+    return 'schedule_guest';
+  }
+
+  Future<void> _initUserBox() async {
+    final boxName = _resolveBoxName();
+    final openedBox = Hive.isBoxOpen(boxName)
+        ? Hive.box<CourseItem>(boxName)
+        : await Hive.openBox<CourseItem>(boxName);
+
+    if (!mounted) return;
+    setState(() {
+      _box = openedBox;
+      _isLoadingBox = false;
+    });
+  }
 
   void _openCourseForm({CourseItem? existing}) {
+    final box = _box;
+    if (box == null) return;
+
     final nameCtrl = TextEditingController(text: existing?.courseName ?? '');
     final dayCtrl = TextEditingController(text: existing?.day ?? 'Sunday');
     final timeCtrl = TextEditingController(text: existing?.time ?? '10:00 - 11:30');
@@ -62,7 +103,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 time: timeCtrl.text.trim(),
                 room: roomCtrl.text.trim(),
               );
-              await _box.put(id, item);
+              await box.put(id, item);
               if (ctx.mounted) Navigator.pop(ctx);
             },
             child: const Text('Save'),
@@ -74,54 +115,58 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final box = _box;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Class Schedule')),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => _openCourseForm(),
+        onPressed: box == null ? null : () => _openCourseForm(),
         child: const Icon(Icons.add),
       ),
-      body: ValueListenableBuilder<Box<CourseItem>>(
-        valueListenable: _box.listenable(),
-        builder: (context, box, _) {
-          final courses = box.values.toList();
-          if (courses.isEmpty) {
-            return const Center(
-              child: Text('No classes saved yet. Tap + to add one.'),
-            );
-          }
+      body: _isLoadingBox || box == null
+          ? const Center(child: CircularProgressIndicator())
+          : ValueListenableBuilder<Box<CourseItem>>(
+              valueListenable: box.listenable(),
+              builder: (context, currentBox, _) {
+                final courses = currentBox.values.toList();
+                if (courses.isEmpty) {
+                  return const Center(
+                    child: Text('No classes saved yet. Tap + to add one.'),
+                  );
+                }
 
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: courses.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final course = courses[index];
-              return Card(
-                child: ListTile(
-                  title: Text(
-                    course.courseName,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Text('${course.day} • ${course.time} • ${course.room}'),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.edit_outlined),
-                        onPressed: () => _openCourseForm(existing: course),
+                return ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: courses.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final course = courses[index];
+                    return Card(
+                      child: ListTile(
+                        title: Text(
+                          course.courseName,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: Text('${course.day} • ${course.time} • ${course.room}'),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.edit_outlined),
+                              onPressed: () => _openCourseForm(existing: course),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () => currentBox.delete(course.id),
+                            ),
+                          ],
+                        ),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: () => box.delete(course.id),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          );
-        },
-      ),
+                    );
+                  },
+                );
+              },
+            ),
     );
   }
 }

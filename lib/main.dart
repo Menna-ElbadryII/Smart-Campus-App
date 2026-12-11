@@ -20,8 +20,7 @@ void main() async {
   await Hive.initFlutter();
   if (!Hive.isAdapterRegistered(0)) {
     Hive.registerAdapter(CourseItemAdapter());
-  }
-  await Hive.openBox<CourseItem>('schedule_box');
+  };
 
   final prefs = await SharedPreferences.getInstance();
   final isDark = prefs.getBool('is_dark_mode') ?? false;
