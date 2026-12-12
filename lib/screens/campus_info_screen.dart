@@ -19,12 +19,14 @@ class _CampusInfoScreenState extends State<CampusInfoScreen> {
     _futureItems = _service.fetchCampusInfo();
   }
 
-  Future<void> _reload() async {
-    setState(() {
-      _futureItems = _service.fetchCampusInfo();
-    });
+ Future<void> _reload() async {
+  setState(() {
+    _futureItems = _service.fetchCampusInfo();
+  });
+  try {
     await _futureItems;
-  }
+  } catch (_) {}
+}
 
   @override
   Widget build(BuildContext context) {

@@ -17,7 +17,6 @@ class RealtimeDbService {
       data.forEach((key, value) {
         if (value is Map) {
           final announcement = Announcement.fromMap(key.toString(), value);
-          // عرض العنصر إذا كان يحتوي على عنوان أو نص أو طابع زمني
           if (announcement.title.isNotEmpty ||
               announcement.body.isNotEmpty ||
               announcement.timestamp > 0) {
